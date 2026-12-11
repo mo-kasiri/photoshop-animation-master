@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Animation Master</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<section id="transport" class="bar wrap">
+  <button data-act="first" title="First frame (Home)"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+  <button data-act="prev" title="Previous drawing (Left arrow)"><svg viewBox="0 0 16 16"><path d="M11 3v10L4 8z"/></svg></button>
+  <button data-act="play" id="play" class="primary" title="Play preview (Space)"><svg viewBox="0 0 16 16"><path id="playIcon" d="M4 2.5v11L13 8z"/></svg></button>
+  <button data-act="next" title="Next drawing (Right arrow)"><svg viewBox="0 0 16 16"><path d="M5 3v10l7-5z"/></svg></button>
+  <button data-act="last" title="Last frame (End)"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button>
+  <span id="counter" title="Current frame / length">0 / 0</span>
+  <label title="Frames per second. Saved in the PSD.">fps <input id="fps" type="number" min="1" max="60" value="12"></label>
+  <span class="gap"></span>
+  <button data-act="togglePreview" id="previewToggle" title="Show or hide the preview">Preview</button>
+</section>
+
+<section id="stage" hidden>
+  <canvas id="canvas" width="16" height="9"></canvas>
+  <p id="stageHint">Press play to render a preview.</p>
+</section>
+
+<section class="bar wrap">
+  <button data-act="newDrawing" class="primary" title="Add an empty drawing after the current one (N)">+ Drawing</button>
+  <button data-act="duplicate" title="Copy the current drawing (D)">Duplicate</button>
+  <button data-act="delete" title="Delete the current drawing">Delete</button>
+  <span class="sep"></span>
+  <button data-act="moveLeft" title="Move drawing earlier">&#8592;</button>
+  <button data-act="moveRight" title="Move drawing later">&#8594;</button>
+  <span class="sep"></span>
+  <span class="label">Hold</span>
+  <button data-act="holdLess" title="Hold one frame less (-)">&minus;</button>
+  <input id="hold" type="number" min="1" max="999" value="1" title="Frames the current drawing is held">
+  <button data-act="holdMore" title="Hold one frame more (+)">+</button>
+  <button data-act="holdAll" title="Give every drawing in this track the same hold as the current one">Apply to track</button>
+</section>
+
+<section class="bar wrap">
+  <button data-act="onion" id="onion" title="Show neighbouring drawings (O). Red = before, green = after.">Onion skin</button>
+  <label title="Drawings shown before">before <input id="onionBefore" type="number" min="0" max="5" value="1"></label>
+  <label title="Drawings shown after">after <input id="onionAfter" type="number" min="0" max="5" value="1"></label>
+  <label title="Onion skin opacity"><input id="onionOpacity" type="range" min="10" max="100" step="5" value="40"></label>
+</section>
+
+<section id="timeline" tabindex="0">
+  <div id="empty">
+    <p id="emptyText">Open or create a document to start animating.</p>
+    <button data-act="newTrack" id="emptyNew" class="primary">New track</button>
+    <button data-act="adoptGroup" id="emptyAdopt" title="Every layer in the selected group becomes a drawing, bottom layer first">Use selected group</button>
+  </div>
+  <div id="grid" hidden>
+    <div id="ruler"></div>
+    <div id="rows"></div>
+    <div id="playhead"></div>
+  </div>
+</section>
+
+<section class="bar wrap">
+  <button data-act="newTrack" title="Add an animation track">+ Track</button>
+  <button data-act="adoptGroup" title="Turn the selected layer group into a track. Every layer in it becomes a drawing, bottom layer first.">Group to track</button>
+  <button data-act="pingPong" title="Append the drawings in reverse so the cycle plays there and back">Ping-pong</button>
+  <span class="gap"></span>
+  <label title="Timeline zoom"><input id="zoom" type="range" min="8" max="40" step="1" value="18"></label>
+</section>
+
+<details id="motion">
+  <summary>Motion generator</summary>
+  <p class="note">Adds drawings after the current one, moving it step by step to the values below.</p>
+  <div class="fields">
+    <label>Preset <select id="preset"></select></label>
+    <label>Easing <select id="ease">
+      <option value="linear">Linear</option>
+      <option value="easeIn">Ease in</option>
+      <option value="easeOut">Ease out</option>
+      <option value="easeInOut" selected>Ease in and out</option>
+      <option value="back">Overshoot</option>
+      <option value="elastic">Elastic</option>
+      <option value="bounce">Bounce</option>
+      <option value="thereAndBack">There and back</option>
+    </select></label>
+    <label>Drawings <input id="mFrames" type="number" min="1" max="120" value="8"></label>
+    <label>Hold <input id="mHold" type="number" min="1" max="99" value="1"></label>
+    <label>Move X (px) <input id="mX" type="number" value="0"></label>
+    <label>Move Y (px) <input id="mY" type="number" value="0"></label>
+    <label>Rotate (&deg;) <input id="mRotate" type="number" value="0"></label>
+    <label>Opacity (%) <input id="mOpacity" type="number" min="0" max="100" value="100"></label>
+    <label>Width (%) <input id="mScaleX" type="number" min="1" value="100"></label>
+    <label>Height (%) <input id="mScaleY" type="number" min="1" value="100"></label>
+    <label>Pivot <select id="mAnchor"><option value="center">Center</option><option value="bottom">Bottom</option></select></label>
+  </div>
+  <button data-act="motion" class="primary">Generate drawings</button>
+</details>
+
+<details id="export">
+  <summary>Export</summary>
+  <div class="fields">
+    <label>Scale (%) <input id="xScale" type="number" min="1" max="400" value="100"></label>
+    <label>Sheet columns <input id="xColumns" type="number" min="0" max="200" value="0" title="0 chooses a near-square grid"></label>
+    <label class="check"><input id="xBackdrop" type="checkbox" checked> Include layers outside tracks</label>
+    <label class="check"><input id="xUnique" type="checkbox"> One image per drawing (skip holds)</label>
+  </div>
+  <div class="bar wrap flush">
+    <button data-act="exportSheet" title="One PNG with all frames, plus a JSON file with positions and durations">Sprite sheet</button>
+    <button data-act="exportPNG" title="Numbered PNG files with transparency">PNG sequence</button>
+    <button data-act="exportGIF">GIF</button>
+    <button data-act="exportMP4" title="H.264 video on white">MP4</button>
+  </div>
+</details>
+
+<footer id="status" role="status"></footer>
+
+<script src="js/main.js"></script>
+</body>
+</html>
